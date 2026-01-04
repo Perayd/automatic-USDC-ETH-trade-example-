@@ -1,0 +1,54 @@
+import time
+from binance.client import Client
+from datetime import datetime, timedelta
+
+# 🔐 API KEYS (DO NOT SHARE THESE)
+API_KEY = "YOUR_API_KEY"
+API_SECRET = "YOUR_API_SECRET"
+
+client = Client(API_KEY, API_SECRET)
+
+SYMBOL = "ETHUSDC"
+USDC_TO_SPEND = 50  # amount of USDC to use per buy
+
+def get_price_24h_ago():
+    klines = client.get_klines(
+        symbol=SYMBOL,
+        interval=Client.KLINE_INTERVAL_1DAY,
+        limit=2
+    )
+    # Previous day's close price
+    return float(klines[-2][4])
+
+def get_current_price():
+    ticker = client.get_symbol_ticker(symbol=SYMBOL)
+    return float(ticker["price"])
+
+def buy_eth():
+    order = client.create_order(
+        symbol=SYMBOL,
+        side=Client.SIDE_BUY,
+        type=Client.ORDER_TYPE_MARKET,
+        quoteOrderQty=USDC_TO_SPEND
+    )
+    print("✅ BUY EXECUTED:", order)
+
+while True:
+    try:
+        price_24h_ago = get_price_24h_ago()
+        current_price = get_current_price()
+
+        print(f"📉 ETH 24h ago: {price_24h_ago}")
+        print(f"💰 ETH now: {current_price}")
+
+        if current_price < price_24h_ago:
+            print("🔻 Price dropped → Buying ETH")
+            buy_eth()
+        else:
+            print("⏸ No dip → No trade")
+
+    except Exception as e:
+        print("❌ Error:", e)
+
+    # ⏱ Wait 24 hours
+    time.sleep(60 * 60 * 24)
